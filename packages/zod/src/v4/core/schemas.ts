@@ -38,8 +38,8 @@ export interface ParsePayload<T = unknown> {
   aborted?: boolean;
   /** @internal Marks a value as a fallback that an outer wrapper (e.g.
    * $ZodOptional) may override with its own interpretation when input was
-   * undefined. Set by $ZodCatch when catchValue substitutes and by every
-   * $ZodTransform invocation. */
+   * undefined. Set by $ZodCatch when catchValue substitutes and by a
+   * $ZodTransform that ran on undefined input. */
   fallback?: boolean | undefined;
 }
 
@@ -3552,12 +3552,15 @@ export const $ZodTransform: core.$constructor<$ZodTransform> = /*@__PURE__*/ cor
         throw new core.$ZodEncodeError(inst.constructor.name);
       }
 
+      // Only a transform that ran on absent input is a fallback an outer optional may
+      // discard; a value supplied by default/prefault is deliberate and must survive.
+      const substituted = payload.value === undefined;
       const _out = def.transform(payload.value, payload);
       if (ctx.async) {
         const output = _out instanceof Promise ? _out : Promise.resolve(_out);
         return output.then((output) => {
           payload.value = output;
-          payload.fallback = true;
+          if (substituted) payload.fallback = true;
           return payload;
         });
       }
@@ -3567,7 +3570,7 @@ export const $ZodTransform: core.$constructor<$ZodTransform> = /*@__PURE__*/ cor
       }
 
       payload.value = _out;
-      payload.fallback = true;
+      if (substituted) payload.fallback = true;
       return payload;
     };
   }

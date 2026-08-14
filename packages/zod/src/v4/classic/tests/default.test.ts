@@ -407,3 +407,25 @@ test("direction-aware defaults", () => {
     }
   `);
 });
+
+test("default feeding a transform survives an outer optional", () => {
+  const schema = z
+    .string()
+    .default("")
+    .transform((val) => (val ? val.split(",") : []))
+    .optional();
+
+  expect(schema.parse(undefined)).toEqual([]);
+  expect(schema.parse("a,b")).toEqual(["a", "b"]);
+});
+
+test("catch feeding a transform still collapses under an outer optional", () => {
+  const schema = z
+    .string()
+    .catch("recovered")
+    .transform((val) => val.toUpperCase())
+    .optional();
+
+  expect(schema.parse(undefined)).toBe(undefined);
+  expect(schema.parse("hi")).toBe("HI");
+});

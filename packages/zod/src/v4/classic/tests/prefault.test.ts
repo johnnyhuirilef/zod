@@ -72,3 +72,14 @@ test("direction-aware prefault", () => {
   // But valid values should still work in reverse
   expect(z.encode(schema, "world")).toBe("world");
 });
+
+test("prefault feeding a transform survives an outer optional", () => {
+  const schema = z
+    .string()
+    .prefault("hi")
+    .transform((val) => val.length)
+    .optional();
+
+  expect(schema.parse(undefined)).toBe(2);
+  expect(schema.parse("hello")).toBe(5);
+});

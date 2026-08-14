@@ -2188,16 +2188,19 @@ export const ZodTransform: core.$constructor<ZodTransform> = /*@__PURE__*/ core.
         }
       };
 
+      // Only a transform that ran on absent input is a fallback an outer optional may
+      // discard; a value supplied by default/prefault is deliberate and must survive.
+      const substituted = payload.value === undefined;
       const output = def.transform(payload.value, payload);
       if (output instanceof Promise) {
         return output.then((output) => {
           payload.value = output;
-          payload.fallback = true;
+          if (substituted) payload.fallback = true;
           return payload;
         });
       }
       payload.value = output;
-      payload.fallback = true;
+      if (substituted) payload.fallback = true;
       return payload;
     };
   }
